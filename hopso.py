@@ -90,6 +90,11 @@ def hopso(cost_fn, hp, num_particles, runs, dimension,max_cut,e_min, vectors, ve
                     amp_dist[i] = np.abs(personal_best_positions[i] - gb_position[i])/2
                     amp_dist[i] = (amp_dist[i])*max_cut
                     A1[i] = np.sqrt((particles_position[i] - attractors[i]) ** 2 + (1/(omega))** 2 * (particles_velocity[i] + lamb* (particles_position[i] - attractors[i])) ** 2)
+                    # NOTE: three positional arguments to np.maximum -- NumPy treats the
+                    # third as the output buffer, not a third operand, so this evaluates
+                    # max(A[i], A1[i]) and writes it into amp_dist[i]. Retained verbatim:
+                    # this is the code that produced the published results. See README
+                    # section "A note on np.maximum" before changing it.
                     A[i] = np.maximum(A[i],A1[i],amp_dist[i])
                     theta[i] = np.arccos((particles_position[i] - attractors[i]) / A[i])
                     pbcount.append((iteration,i))
@@ -106,6 +111,8 @@ def hopso(cost_fn, hp, num_particles, runs, dimension,max_cut,e_min, vectors, ve
                 amp_dist_all = np.abs(personal_best_positions - gb_position)/2
                 amp_dist_all = (amp_dist_all)*max_cut
                 A1 = np.sqrt((particles_position - attractors) ** 2 + (1/(omega))** 2 * (particles_velocity + lamb * (particles_position - attractors)) ** 2)
+                # NOTE: see the comment above -- same three-argument np.maximum form,
+                # retained verbatim for reproducibility of the published results.
                 A = np.maximum(A,A1,amp_dist_all)
                 theta = np.arccos((particles_position - attractors) / A)
             

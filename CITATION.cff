@@ -1,0 +1,44 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "HOPSO: Harmonic Oscillator based Particle Swarm Optimization"
+abstract: >-
+  Reference implementation of Harmonic Oscillator based Particle Swarm Optimization,
+  a physics-inspired swarm optimizer in which each particle behaves as a damped
+  harmonic oscillator about an attractor between its personal best and the global
+  best. Includes a periodic-parameter variant for quantum circuits and a distributed
+  MPI implementation with SLURM submission scripts.
+type: software
+authors:
+  - family-names: Chernyak
+    given-names: Yury
+  - family-names: Mohammad
+    given-names: Ijaz Ahamed
+  - family-names: Masnicak
+    given-names: Nikolas
+  - family-names: Pivoluska
+    given-names: Matej
+  - family-names: Plesch
+    given-names: Martin
+repository-code: "https://github.com/hbar-systems/hbar.science-hopso"
+license: MIT
+keywords:
+  - particle swarm optimization
+  - harmonic oscillator
+  - global optimization
+  - variational quantum eigensolver
+preferred-citation:
+  type: article
+  title: "Harmonic Oscillator based Particle Swarm Optimization"
+  authors:
+    - family-names: Chernyak
+      given-names: Yury
+    - family-names: Mohammad
+      given-names: Ijaz Ahamed
+    - family-names: Masnicak
+      given-names: Nikolas
+    - family-names: Pivoluska
+      given-names: Matej
+    - family-names: Plesch
+      given-names: Martin
+  url: "https://arxiv.org/abs/2410.08043"
+  year: 2024

@@ -1,111 +1,133 @@
-# HOPSO: Harmonic Oscillator based Particle Swarm Optimization
+# HOPSO — Harmonic Oscillator based Particle Swarm Optimization
 
-This repository contains the implementation of Harmonic Oscillator based Particle Swarm Optimization (HOPSO), a novel optimization algorithm introduced in the paper "Harmonic Oscillator based Particle Swarm Optimization" by Yury Chernyak, Ijaz Ahamed Mohammad, Nikolas Masnicak, Matej Pivoluska, and Martin Plesch.
+Reference implementation of the optimizer introduced in
+**[Harmonic Oscillator based Particle Swarm Optimization](https://arxiv.org/abs/2410.08043)**
+by Yury Chernyak, Ijaz Ahamed Mohammad, Nikolas Masnicak, Matej Pivoluska, and Martin Plesch.
 
-## Paper Reference
+[![Paper](https://img.shields.io/badge/arXiv-2410.08043-b31b1b.svg)](https://arxiv.org/abs/2410.08043)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/tests-8%20passing-brightgreen)](tests/)
 
-This code is supplementary material to the paper:
+---
 
-**Harmonic Oscillator based Particle Swarm Optimization**  
-*Authors:* Yury Chernyak, Ijaz Ahamed Mohammad, Nikolas Masnicak, Matej Pivoluska, and Martin Plesch  
-*Link:* [https://arxiv.org/html/2410.08043v1](https://arxiv.org/html/2410.08043v1)
+## The idea
 
-## Algorithm Overview
+Standard PSO moves particles by a velocity update rule with no intrinsic notion of energy,
+which lets velocities grow without bound and makes convergence hard to control. HOPSO
+instead treats each particle as a **damped harmonic oscillator** swinging about an
+attractor placed between its personal best and the swarm's global best:
 
-HOPSO extends the traditional Particle Swarm Optimization (PSO) algorithm by introducing the principles of Harmonic Oscillators. This physics-based approach adds the concept of energy to enable smoother and more controlled convergence during the optimization process.
-
-Key features of HOPSO include:
-- Integration of harmonic oscillator mechanics with swarm intelligence
-- Improved control over particle velocities to prevent uncontrolled movements
-- Better convergence properties compared to traditional PSO
-- Enhanced ability to escape local minima
-
-## Implementation
-
-The main function `hopso()` implements the HOPSO algorithm with the following parameters:
-
-- `cost_fn`: The objective function to be minimized
-- `hp`: Hyperparameters for the algorithm
-- `num_particles`: Number of particles in the swarm
-- `runs`: Number of independent optimization runs
-- `dimension`: Dimensionality of the search space
-- `max_cut`: Maximum amplitude cut-off factor
-- `e_min`, `vectors`, `velocities`, `vel_mag`, `gbest`, `amps`, `pos`: Output parameters to store results
-- `max_iterations`: Maximum number of iterations (default: 1000)
-
-## HOPSO with Periodicity for Quantum Systems
-
-For quantum systems and other inherently periodic problems, use `hopso_periodicity.py` instead of the standard implementation. This version includes:
-
-- **Periodic boundary handling**: Properly manages periodic search spaces using modular arithmetic
-- **Immediate particle updates**: Each particle updates its attractor/amplitude/theta immediately after finding a better personal best
-- **Enhanced convergence**: Swarm-wide updates when global best changes, ensuring better coordination
-- **Particle management**: Includes mechanisms to handle invalid particle states during optimization
-
-**When to use the periodicity version:**
-- Quantum system optimization (e.g., quantum circuit parameters, phase optimization)
-- Any optimization problem with periodic variables (angles, phases, etc.)
-- Problems where the search space has periodic boundary conditions
-
-The periodicity version has the same function signature as the standard HOPSO but with enhanced handling for periodic variables:
-
-```python
-from hopso_periodicity import hopso
-
-# Same usage as standard HOPSO, but optimized for periodic systems
-hopso(cost_fn, hp, num_particles, runs, dimension, max_cut, 
-      e_min, vectors, velocities, vel_mag, gbest, max_iterations=500)
+```
+x(t) = A · e^(−λt) · cos(ωt + θ) + attractor
 ```
 
-## Usage
+The amplitude `A` decays exponentially, so the swarm contracts on its own — exploration
+early, exploitation late — without a hand-tuned inertia schedule. A floor on `A`,
+proportional to the personal-best/global-best separation, keeps particles from collapsing
+onto the attractor prematurely. When a particle improves, its clock resets to `t = 0` and
+it swings wide again.
 
-To use the HOPSO optimizer, you need to:
+## Install and run
 
-1. Define your cost function
-2. Set up the hyperparameters
-3. Initialize the output variables
-4. Call the `hopso()` function (or `hopso_periodicity.hopso()` for quantum/periodic systems)
+```bash
+git clone https://github.com/hbar-systems/hbar.science-hopso.git
+cd hbar.science-hopso
+pip install numpy tqdm
+pytest tests/ -q      # 8 tests, ~1 second
+```
 
-Example:
+Minimal use — results come back through output lists, one entry per run:
+
 ```python
 import numpy as np
 from hopso import hopso
 
-# Define cost function (example: Sphere function)
-def sphere(x):
-    return np.sum(x**2)
+def rastrigin(x):
+    z = np.asarray(x) - 1.5
+    return 10*len(z) + np.sum(z**2 - 10*np.cos(2*np.pi*z))
 
-# Set hyperparameters [c1, c2, time_step, lambda]
-hp = [2.0, 2.0, 0.1, 0.1]
+# hp = [w1, w2, tm, lambda]
+e_min, vectors, velocities, vel_mag, gbest, amps, pos = [], [], [], [], [], [], []
+hopso(rastrigin, [1.0, 1.0, 2*np.pi, 0.05],
+      num_particles=12, runs=10, dimension=6, max_cut=2.0,
+      e_min=e_min, vectors=vectors, velocities=velocities, vel_mag=vel_mag,
+      gbest=gbest, amps=amps, pos=pos, max_iterations=150)
 
-# Initialize output variables
-e_min = []
-vectors = []
-velocities = []
-vel_mag = []
-gbest = []
-amps = []
-pos = []
-
-# Run HOPSO
-hopso(sphere, hp, num_particles=30, runs=1, dimension=10, 
-      max_cut=0.5, e_min=e_min, vectors=vectors, velocities=velocities, 
-      vel_mag=vel_mag, gbest=gbest, amps=amps, pos=pos)
-
-# Get the best solution
-best_solution = vectors[0]
-best_value = e_min[0]
+print(min(e_min))          # best energy found across runs
+print(vectors[np.argmin(e_min)])   # the corresponding parameter vector
 ```
 
-## Requirements
+**Search bounds are hard-coded to `[0, π]`** in both implementations — initial positions
+are sampled there and positions are clipped there each iteration. The source marks these
+lines `# CHANGE BOUNDS ACCORDINGLY`. Rescale your objective, or edit those lines, before
+using HOPSO on a different domain.
 
-- NumPy
-- tqdm
+## What is here
+
+| path | contents |
+|---|---|
+| `hopso.py` | Reference implementation, as published. Standard Euclidean search space. |
+| `hopso_periodicity.py` | Variant for periodic parameters (quantum circuit angles): circular distance and wrapping, immediate per-particle attractor updates. |
+| `examples/vqe_ansatz_demo.py` | HOPSO driving a VQE ansatz — circuit construction, hopping terms, energy objective. |
+| `hpc/` | Distributed MPI version with SLURM submission scripts. See [`hpc/README.md`](hpc/README.md). |
+| `tests/` | Behavioural tests pinning the published behaviour. |
+
+## Parameters
+
+| name | meaning |
+|---|---|
+| `hp[0]`, `hp[1]` | weights `w1`, `w2` on personal best and global best when placing the attractor |
+| `hp[2]` | `tm` — scale of the random time increment per iteration |
+| `hp[3]` | `λ` — damping rate of the amplitude envelope |
+| `max_cut` | multiplier on the amplitude floor derived from personal/global best separation |
+| `num_particles` | swarm size |
+| `runs` | independent restarts |
+
+---
+
+## A note on `np.maximum`
+
+Two lines in `hopso.py` (in the amplitude-recalculation branches) call:
+
+```python
+A[i] = np.maximum(A[i], A1[i], amp_dist[i])
+```
+
+NumPy interprets a third positional argument to `np.maximum` as the **output buffer**, not
+as a third operand. This therefore computes `max(A[i], A1[i])` and writes the result into
+`amp_dist[i]`; the `amp_dist` floor does not enter the maximum. Every later variant in
+this repository — `hopso_periodicity.py`, `examples/vqe_ansatz_demo.py`, and both files in
+`hpc/` — uses the nested form `np.maximum(np.maximum(A, A1), a_dist)` instead.
+
+**`hopso.py` is kept exactly as published.** We measured the difference: rewriting those
+two lines to a genuine three-way maximum changes results materially and does not improve
+them (on a 6-dimensional Rastrigin benchmark the published form produced a better mean
+best-energy on two of three seeds). Since it is not an improvement and the published
+results were generated with this code, changing it would cost reproducibility and buy
+nothing.
+
+Two consequences for users:
+
+- To reproduce the paper, use `hopso.py` unmodified.
+- NumPy has **deprecated** passing more than two positional arguments to `np.maximum`, so
+  these lines will eventually raise. When that happens the correct minimal fix is
+  `np.maximum(A[i], A1[i], out=amp_dist[i])`, which preserves the current behaviour
+  exactly. Do not "fix" it to a three-way maximum without re-validating the paper's
+  numbers.
+
+---
+
+## Related
+
+The VQE regularization study that uses HOPSO as one of its optimizers:
+[hbar.science-vqe-regularization](https://github.com/hbar-systems/hbar.science-vqe-regularization).
+
+## Authors and citation
+
+HOPSO is joint work — see [`CITATION.cff`](CITATION.cff) for the full author list and
+[arXiv:2410.08043](https://arxiv.org/abs/2410.08043) for the paper. The MPI and SLURM
+code in `hpc/` was contributed by Ijaz Ahamed Mohammad.
 
 ## License
 
-Please refer to the original paper for citation guidelines and licensing information.
-
-## Acknowledgments
-
-This implementation is based on the research work by the QAA group at the Institute of Physics, Slovak Academy of Sciences. More of their works and research may be found at https://qaa.sav.sk/
+MIT — see [LICENSE](LICENSE).
