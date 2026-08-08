@@ -6,7 +6,7 @@ by Yury Chernyak, Ijaz Ahamed Mohammad, Nikolas Masnicak, Matej Pivoluska, and M
 
 [![Paper](https://img.shields.io/badge/arXiv-2410.08043-b31b1b.svg)](https://arxiv.org/abs/2410.08043)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-8%20passing-brightgreen)](tests/)
+[![tests](https://github.com/hbar-systems/hbar.science-hopso/actions/workflows/tests.yml/badge.svg)](https://github.com/hbar-systems/hbar.science-hopso/actions/workflows/tests.yml)
 
 ---
 
